@@ -1,0 +1,20 @@
+cvae:
+  latent_dim: 32
+  hidden_dim: 512
+  recognition:                         # q(z | c, A)  - training only
+    num_layers: 2
+  prior:                               # p(z | c)     - used at inference
+    num_layers: 2
+  decoder:                             # p(A | c, z)
+    num_layers: 2
+  kl_weight: 0.001                     # beta in L = L_action + beta * L_KL
+  kl_warmup_steps: 2000                # linear 0 -> beta over this many optimiser steps
+  free_bits: 0.0                       # nats per latent dim below which KL is not penalised
+  logvar_clamp: [-10.0, 6.0]
+  sampling:
+    mode: prior                        # prior | prior_mean
+    temperature: 1.0
+    num_candidates: 6                  # K candidate futures generated at inference
+profiles:
+  tiny:
+    cvae: {latent_dim: 8, hidden_dim: 32, kl_warmup_steps: 10, sampling: {num_candidates: 3}}

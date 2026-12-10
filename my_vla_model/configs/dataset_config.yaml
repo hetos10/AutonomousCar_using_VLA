@@ -1,0 +1,62 @@
+# Dataset settings. Top-level key: `dataset`. `profiles.<name>` blocks are deep-merged when
+# load_configs(profile=<name>) is used ("tiny" is the CPU smoke-test profile).
+dataset:
+  hf_id: nvidia/PhysicalAI-Autonomous-Vehicles
+  revision: null                      # pin a commit hash once you have inspected the data
+  local_dir: ~/datasets/physicalai_av # where physical_ai_av stores downloaded chunks (OUTSIDE git)
+  processed_dir: data/processed       # model-ready .npz samples
+  manifest_path: data/manifests/dataset_manifest.json
+  splits_dir: data/splits
+
+  # --- clip / sample selection -------------------------------------------------------------
+  max_clips: 50                       # number of clips to download/prepare (start small)
+  samples_per_clip: 8                 # observation windows (t0) extracted per 20 s clip
+  history_s: 2.0                      # seconds of history required before t0
+  horizon_steps: 64                   # future action steps
+  dt: 0.1                             # seconds between consecutive action steps (64 x 0.1 = 6.4 s)
+  timestamp_unit: us                  # unit of dataset timestamps: us | ns | s  (VERIFY with inspect_dataset.py)
+
+  # --- modality requirements / filtering ------------------------------------------------------
+  require:
+    cameras: true
+    lidar: true
+    egomotion: true
+  filters:
+    min_future_speed_mps: 0.0         # drop windows whose max future speed is below this (0 = keep all)
+    max_abs_curvature: 0.5            # drop windows with implausible curvature (1/m)
+    min_lidar_points: 1000
+
+  # --- split generation (leakage-free: split by clip, never by sample) -------------------------
+  split:
+    train: 0.8
+    validation: 0.1
+    test: 0.1
+    seed: 42
+
+  # --- data loading ---------------------------------------------------------------------------
+  num_workers: 4
+  pin_memory: true
+  max_load_retries: 5                 # attempts to skip over corrupt samples
+
+  # --- training-time augmentation (applied to inputs only; labels are never altered) --------------
+  augmentation:
+    enabled: true
+    brightness: 0.2                   # +/- fraction
+    contrast: 0.2
+    noise_std: 0.02
+    lidar_point_drop: 0.1             # max fraction of points randomly dropped
+    lidar_jitter_m: 0.02
+    modality_dropout: {image: 0.05, lidar: 0.05, text: 0.05}
+
+  # --- synthetic data (pipeline smoke tests only; NOT real driving data) ----------------------
+  synthetic:
+    num_clips: 16
+    samples_per_clip: 16
+    seed: 0
+
+profiles:
+  tiny:
+    dataset:
+      num_workers: 0
+      pin_memory: false
+      synthetic: {num_clips: 6, samples_per_clip: 8}

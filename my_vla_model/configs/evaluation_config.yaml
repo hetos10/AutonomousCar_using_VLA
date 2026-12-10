@@ -1,0 +1,21 @@
+evaluation:
+  split: test                          # train | validation | test
+  max_samples: null                    # null = whole split
+  batch_size: 16
+  num_workers: null
+  num_candidates: 6                    # CVAE candidates (ignored for the deterministic model)
+  candidate_mode: prior
+  seed: 123
+  metrics:
+    action: [steering_mae, steering_rmse, velocity_mae, velocity_rmse, combined_error]
+    trajectory: [ade, fde, heading_error, endpoint_error, min_ade, min_fde]
+    control: [steering_smoothness, velocity_smoothness, accel_mean, jerk_mean, violation_rate]
+  latency:
+    warmup_iters: 5
+    measure_iters: 30
+    batch_size: 1
+    measure_preprocessing: true
+  output_dir: results/evaluation
+profiles:
+  tiny:
+    evaluation: {batch_size: 4, num_candidates: 3, latency: {warmup_iters: 1, measure_iters: 3}}

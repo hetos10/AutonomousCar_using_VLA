@@ -1,0 +1,31 @@
+lidar:
+  feature: lidar_top_360fov
+  frame: ego                           # model input frame (x fwd, y left, z up)
+  source_frame: sensor                 # frame of the raw dataset points: sensor | ego (VERIFY with inspect_dataset.py)
+  point_cloud_range: [-51.2, -51.2, -3.0, 51.2, 51.2, 3.0]   # xmin ymin zmin xmax ymax zmax (m)
+  max_raw_points: 120000               # random subsample cap stored per sample
+  remove_ego_box: [-2.5, -1.2, 2.5, 1.2]  # xmin ymin xmax ymax (m): drop returns on the car itself
+  # --- pillarisation ----------------------------------------------------------------------------
+  pillar_size: [0.512, 0.512]          # -> 200 x 200 grid for the range above
+  max_points_per_pillar: 32
+  max_pillars: 12000
+  in_features: 4                       # x y z intensity
+  # --- PointPillars network ---------------------------------------------------------------------
+  pillar_feat_dim: 64
+  backbone_channels: [64, 128, 256]    # three stride-2 blocks
+  backbone_layers: [2, 2, 2]
+  upsample_channels: 128
+  bev_out_channels: 128
+profiles:
+  tiny:
+    lidar:
+      point_cloud_range: [-25.6, -25.6, -3.0, 25.6, 25.6, 3.0]
+      max_raw_points: 4000
+      pillar_size: [1.6, 1.6]          # 32 x 32 grid
+      max_points_per_pillar: 8
+      max_pillars: 400
+      pillar_feat_dim: 16
+      backbone_channels: [16, 32, 32]
+      backbone_layers: [1, 1, 1]
+      upsample_channels: 16
+      bev_out_channels: 32

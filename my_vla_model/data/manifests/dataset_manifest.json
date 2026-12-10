@@ -1,0 +1,12 @@
+{
+  "status": "TEMPLATE - overwritten by scripts/prepare_dataset.py",
+  "dataset_id": "nvidia/PhysicalAI-Autonomous-Vehicles",
+  "dataset_revision": null,
+  "download_date": null,
+  "selected_split": null,
+  "preprocessing_version": "1",
+  "sensor_availability": {"cameras": null, "lidar": null, "egomotion": null},
+  "num_samples": 0,
+  "num_clips": 0,
+  "samples": []
+}

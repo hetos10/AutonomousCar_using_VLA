@@ -1,0 +1,17 @@
+camera:
+  # Feature names follow the physical_ai_av feature table (e.g. features.CAMERA.CAMERA_FRONT_WIDE_120FOV).
+  cameras: [camera_front_wide_120fov]  # start with one camera; add more (cross-view) later
+  num_frames: 2                        # temporal frames per observation (oldest -> newest)
+  frame_interval_s: 0.2                # spacing between those frames
+  image_size: [224, 392]               # [H, W]; both MUST be multiples of 14 (DINOv2 patch size)
+  mean: [0.485, 0.456, 0.406]          # ImageNet normalisation used by DINOv2
+  std: [0.229, 0.224, 0.225]
+  dinov2_checkpoint: facebook/dinov2-base
+  resize_interpolation: bilinear
+  calibration:
+    use_calibration: false             # camera->BEV alignment is not implemented in v1 (see bev_encoder.py)
+profiles:
+  tiny:
+    camera:
+      image_size: [56, 98]
+      num_frames: 2

@@ -1,0 +1,22 @@
+# Core (versions are lower bounds; pin exact versions after testing on your GPU box)
+torch>=2.4
+transformers>=4.44
+huggingface_hub>=0.24
+numpy>=1.26
+scipy>=1.13
+pandas>=2.0
+pyarrow>=15
+Pillow>=10
+PyYAML>=6
+matplotlib>=3.8
+tqdm>=4.66
+tensorboard>=2.16
+pytest>=8
+
+# Dataset access (needed only for scripts/download_dataset.py and the real-data path).
+# physical_ai_av pulls in PyAV for mp4 decoding.
+physical_ai_av>=0.2.2
+
+# NOT included on purpose (listed in the plan but not imported by this code base):
+#   opencv-python, open3d, torchvision, scikit-learn, datasets
+# Alpamayo 2 Edge itself is installed from its own repo (see benchmark/README.md).

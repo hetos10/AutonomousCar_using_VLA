@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "my-vla-model"
+version = "0.1.0"
+description = "Prototype multimodal Vision-Language-Action model for autonomous driving (Module 1)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "torch>=2.4",
+  "transformers>=4.44",
+  "huggingface_hub>=0.24",
+  "numpy>=1.26",
+  "scipy>=1.13",
+  "pandas>=2.0",
+  "pyarrow>=15",
+  "Pillow>=10",
+  "PyYAML>=6",
+  "matplotlib>=3.8",
+  "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+dataset = ["physical_ai_av>=0.2.2"]
+logging = ["tensorboard>=2.16"]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["vla*", "training*", "evaluation*", "benchmark*", "inference*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

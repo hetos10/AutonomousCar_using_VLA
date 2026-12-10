@@ -1,0 +1,31 @@
+# Vehicle-state inputs, the ACTION REPRESENTATION and vehicle limits.
+# Conventions (fixed before training - see README "Action representation"):
+#   ego frame      : x forward, y left, z up, origin at the rear axle at time t0
+#   steering angle : FRONT-WHEEL angle in radians, positive = left (counter-clockwise)
+#   velocity       : longitudinal speed in m/s, forward positive
+#   step spacing   : dt seconds, 64 steps => 6.4 s horizon
+vehicle_state:
+  fields: [speed, steering_angle, yaw_rate, longitudinal_accel, prev_steering_cmd, prev_velocity_cmd]
+  units:  [m/s,   rad,            rad/s,    m/s^2,              rad,               m/s]
+  # normalisation statistics (rough priors for road driving; recompute with scripts/prepare_dataset.py --stats)
+  mean: [8.0, 0.0, 0.0, 0.0, 0.0, 8.0]
+  std:  [8.0, 0.15, 0.2, 1.5, 0.15, 8.0]
+  clip_sigma: 6.0
+  fill_missing: 0.0                    # raw value substituted for NaN/missing fields before normalisation
+
+vehicle:
+  wheelbase_m: 2.9                     # fallback; the real value is read from vehicle_dimensions when available
+  rear_axle_to_bbox_center_m: 1.4
+
+action:
+  horizon: 64
+  dt: 0.1
+  steering_limit_rad: 0.6              # |delta| <= 0.6 rad (~34 deg) front-wheel angle
+  velocity_min_mps: 0.0
+  velocity_max_mps: 40.0
+  max_accel_mps2: 3.0                  # used only by control metrics (constraint-violation rate)
+  max_decel_mps2: 6.0
+  max_steering_rate_radps: 0.6
+profiles:
+  tiny:
+    vehicle_state: {}

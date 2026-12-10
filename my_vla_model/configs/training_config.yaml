@@ -1,0 +1,59 @@
+training:
+  seed: 42
+  device: auto                         # auto | cpu | cuda | cuda:0 ...
+  batch_size: 8
+  eval_batch_size: 16
+  epochs: 30
+  grad_accum_steps: 4
+  max_grad_norm: 1.0
+  num_workers: null                    # null -> dataset.num_workers
+  amp:
+    enabled: true                      # only active on CUDA
+    dtype: bfloat16                    # bfloat16 | float16
+  optimizer:
+    name: adamw
+    lr: 3.0e-4                         # newly initialised modules
+    weight_decay: 0.01
+    betas: [0.9, 0.999]
+    pretrained_lr_mult: 0.1            # lr multiplier for pretrained backbones IF they are unfrozen
+  scheduler:
+    name: cosine                       # cosine | plateau | none
+    warmup_steps: 500
+    min_lr_ratio: 0.01
+    plateau_patience: 2
+    plateau_factor: 0.5
+  loss:
+    kind: huber                        # huber | l1 | mse
+    huber_delta: 1.0                   # in normalised action units
+    steering_weight: 1.0
+    velocity_weight: 1.0
+    smoothness_weight: 0.0             # optional extra term (off for the baseline)
+  checkpoint:
+    dir: checkpoints
+    save_every_epochs: 1
+    keep_last: 3
+    exclude_frozen: true               # do not store frozen DINOv2 / GPT-2 weights (re-downloaded from HF)
+  validation:
+    every_epochs: 1
+  early_stopping:
+    enabled: true
+    metric: val/action_loss_prior      # reconstruction using the PRIOR = what inference actually does
+    mode: min
+    patience: 8
+    min_delta: 1.0e-4
+  logging:
+    dir: results/training
+    tensorboard: true
+    log_every_steps: 20
+profiles:
+  tiny:
+    training:
+      device: cpu
+      batch_size: 4
+      eval_batch_size: 4
+      epochs: 3
+      grad_accum_steps: 1
+      amp: {enabled: false}
+      scheduler: {warmup_steps: 2}
+      early_stopping: {enabled: false}
+      logging: {tensorboard: false, log_every_steps: 5}

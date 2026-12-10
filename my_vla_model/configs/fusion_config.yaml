@@ -1,0 +1,14 @@
+fusion:
+  strategy: cross_attention            # projection -> cross-attention between modalities -> learned context queries
+  num_heads: 8
+  num_layers: 2
+  ff_mult: 4
+  dropout: 0.1
+  num_context_queries: 16              # fused context tokens passed to the temporal transformer
+  use_modality_embeddings: true
+  use_frame_embeddings: true           # (frame, camera) index embedding on visual tokens
+  alignment:
+    layer_norm_after_projection: true
+profiles:
+  tiny:
+    fusion: {num_heads: 4, num_layers: 1, num_context_queries: 4, dropout: 0.0}

@@ -1,0 +1,9 @@
+{
+  "status": "TEMPLATE - overwritten by scripts/generate_splits.py",
+  "split": "test",
+  "seed": 42,
+  "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1},
+  "num_clips": 0,
+  "clip_ids": [],
+  "sample_ids": []
+}

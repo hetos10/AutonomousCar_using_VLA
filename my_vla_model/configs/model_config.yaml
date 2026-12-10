@@ -1,0 +1,48 @@
+model:
+  name: my_vla
+  backend: pretrained                  # pretrained (DINOv2 + GPT-2 Medium) | tiny (random-init mini backbones, offline)
+  d_model: 512                         # shared width after feature projection
+  dropout: 0.1
+  action_horizon: 64
+  action_dim: 2                        # [steering, velocity]
+  use_cvae: false                      # Stage 10 baseline first; flip to true for Stage 11 (--set model.use_cvae=true)
+
+vision:
+  checkpoint: facebook/dinov2-base     # ViT-B/14, 768-d, 12 layers
+  hidden_dim: 768
+  freeze: true                         # initial implementation keeps DINOv2 frozen
+  token_grid: 8                        # patch tokens are average-pooled to token_grid x token_grid (+ CLS)
+  use_cls_token: true
+  tiny: {hidden_dim: 64, num_layers: 2, num_heads: 4, intermediate_size: 128, patch_size: 14}
+
+language:
+  checkpoint: openai-community/gpt2-medium   # 24 layers, 1024-d, 16 heads
+  hidden_dim: 1024
+  freeze: true                         # GPT-2 only encodes language; it never generates controls
+  max_length: 32
+  tiny: {hidden_dim: 64, num_layers: 2, num_heads: 4, vocab_size: 4096, max_positions: 64}
+
+bev:
+  token_grid: 8                        # BEV map is pooled to token_grid x token_grid tokens
+  use_position_embedding: true         # adds a learned embedding of each cell's (x, y) ego coordinates
+  camera_alignment: false              # camera->BEV lifting (BEVFusion style) is NOT implemented in v1
+
+state_encoder:
+  hidden_dim: 128
+  num_layers: 2
+
+temporal:                              # separate, smaller GPT-style transformer (NOT another GPT-2 Medium)
+  num_layers: 4
+  num_heads: 8
+  ff_mult: 4
+  dropout: 0.1
+  positional_encoding: learned         # learned | sinusoidal
+
+profiles:
+  tiny:
+    model: {backend: tiny, d_model: 64, dropout: 0.0}
+    vision: {token_grid: 4}
+    language: {max_length: 16}
+    bev: {token_grid: 4}
+    state_encoder: {hidden_dim: 32}
+    temporal: {num_layers: 1, num_heads: 4, dropout: 0.0}
