@@ -125,14 +125,16 @@ my_vla_model/
 |-- scripts/             entry points (train, evaluate, benchmark, download/prepare dataset, ...)
 |-- configs/             all hyper-parameters (profiles: `full`, `tiny`)
 |-- tests/
+|-- data/ checkpoints/ results/ raw_dataset/   empty on purpose (only .gitkeep): filled at run time, mounted into the container
 |-- docs/                DATA.md, PROCESSED_DATA.md, CHECKPOINTS.md, RESULTS.md, BENCHMARK.md
 |-- docker/              entrypoint.sh, publish.sh
 |-- notebooks/           Colab T4 training notebook
 `-- Dockerfile  docker-compose.yml  Makefile  pyproject.toml  requirements.txt
 ```
-**Not part of the repository** (created locally / mounted into the container, git-ignored and docker-ignored):
-`data/` (processed samples, splits, manifest), `checkpoints/`, `results/`, `raw_dataset/`. Share them through the instructions in
-`docs/DATA.md`, `docs/CHECKPOINTS.md` and `docs/RESULTS.md` instead of committing them.
+**Empty runtime folders:** `data/` (processed samples, splits, manifest), `checkpoints/`, `results/` and `raw_dataset/` exist so the
+structure is visible, but their contents are git-ignored and docker-ignored. Share them through `docs/DATA.md`,
+`docs/CHECKPOINTS.md` and `docs/RESULTS.md` instead of committing them. `.gitignore` and `.dockerignore` are hidden files
+(`ls -a`, or Ctrl+H in a file manager).
 
 Because the code moved from the project root into `src/`, the project root is no longer derivable from the package location:
 `MY_VLA_ROOT` must point at this folder (Dockerfile, compose, Makefile and the Colab notebook already set it; for a local run use
