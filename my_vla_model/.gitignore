@@ -1,0 +1,49 @@
+# ---- Runtime folders: the folders stay in git (via .gitkeep), their CONTENTS never do ----
+# data/        processed samples, splits, manifest      checkpoints/  trained weights
+# results/     metrics, logs, plots                     raw_dataset/  raw downloaded dataset
+/data/*
+/checkpoints/*
+/results/*
+/raw_dataset/*
+!/data/.gitkeep
+!/checkpoints/.gitkeep
+!/results/.gitkeep
+!/raw_dataset/.gitkeep
+/runs/
+
+# Large artefacts anywhere
+*.npz
+*.parquet
+*.mp4
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.log
+events.out.tfevents.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+
+# Environments and secrets
+.venv/
+venv/
+.env
+.env.*
+.huggingface/
+hf_token*
+token
+.cache/
+
+# Editors / OS
+.vscode/*
+!.vscode/settings.json
+.idea/
+.DS_Store

@@ -1,0 +1,28 @@
+# Docker reads this file because it is named after the Dockerfile (BuildKit; same effect as a hidden .dockerignore).
+.git
+.github
+**/__pycache__
+**/*.pyc
+.pytest_cache
+*.egg-info
+.venv
+venv
+.env
+.env.*
+.cache
+
+# runtime folders (data/, checkpoints/, results/, raw_dataset/) are mounted as volumes, never copied into the image
+/data
+/checkpoints
+/results
+/raw_dataset
+
+# large / private artefacts
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npz
+*.mp4
+*.parquet
+

@@ -133,8 +133,9 @@ my_vla_model/
 ```
 **Empty runtime folders:** `data/` (processed samples, splits, manifest), `checkpoints/`, `results/` and `raw_dataset/` exist so the
 structure is visible, but their contents are git-ignored and docker-ignored. Share them through `docs/DATA.md`,
-`docs/CHECKPOINTS.md` and `docs/RESULTS.md` instead of committing them. `.gitignore` and `.dockerignore` are hidden files
-(`ls -a`, or Ctrl+H in a file manager).
+`docs/CHECKPOINTS.md` and `docs/RESULTS.md` instead of committing them. Ignore files: `Dockerfile.dockerignore` is a normal visible file (Docker reads it because it is named after the Dockerfile).
+Git only accepts the hidden name `.gitignore`, so `gitignore` is a visible shortcut (symlink) to that same file - edit either one.
+`.vscode/settings.json` makes the editor resolve `src/` imports and sets `MY_VLA_ROOT` in VS Code terminals.
 
 Because the code moved from the project root into `src/`, the project root is no longer derivable from the package location:
 `MY_VLA_ROOT` must point at this folder (Dockerfile, compose, Makefile and the Colab notebook already set it; for a local run use
