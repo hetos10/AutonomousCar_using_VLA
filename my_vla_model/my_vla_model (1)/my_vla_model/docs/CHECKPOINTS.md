@@ -1,4 +1,4 @@
-# Checkpoints (git-ignored)
+# Checkpoints (`checkpoints/` is created at run time and git-ignored)
 
 `scripts/train.py` writes `checkpoints/<run_name>/{epoch_XXX.pt, best.pt}`.
 

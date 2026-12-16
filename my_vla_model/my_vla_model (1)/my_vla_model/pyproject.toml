@@ -28,9 +28,10 @@ logging = ["tensorboard>=2.16"]
 dev = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
+where = ["src"]
 include = ["vla*", "training*", "evaluation*", "benchmark*", "inference*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = ["src", "."]
 addopts = "-q"

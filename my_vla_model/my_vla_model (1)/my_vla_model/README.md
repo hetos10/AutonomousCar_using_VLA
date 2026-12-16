@@ -21,19 +21,20 @@ used only as an external benchmark reference.
 | Training end-to-end | Verified on **synthetic toy data** (loss decreases, checkpoints/resume/early-stopping work) |
 | Real DINOv2 / GPT-2 Medium weights | Loaded through `transformers` from the HF hub - **not downloaded or run during development** (no hub access); the code path is the standard `from_pretrained` |
 | Real PhysicalAI-AV data | Access follows NVIDIA's `physical_ai_av` API, but the dataset is gated and was **not accessed**. Timestamp unit, curvature sign and the **LiDAR column layout are assumptions** - run `scripts/inspect_dataset.py` first |
-| Alpamayo 2 Edge benchmark | Harness + metrics tested; the Alpamayo calls are written from NVIDIA's published example and **have not been executed** (see `benchmark/README.md`) |
+| Alpamayo 2 Edge benchmark | Harness + metrics tested; the Alpamayo calls are written from NVIDIA's published example and **have not been executed** (see `docs/BENCHMARK.md`) |
 | Model quality | **No performance claims.** No result on real data exists yet |
 
 ## Quick start
 ```bash
 pip install -e ".[dataset,logging,dev]"        # or: docker build -t my-vla .
+export MY_VLA_ROOT=$(pwd)                       # code lives in src/, so tell it where configs/ is (the Docker image sets this itself)
 pytest                                          # offline, CPU, ~10 s
 
 # 1) smoke test of the whole pipeline on generated toy data (no downloads, CPU)
 python scripts/train.py --profile tiny --synthetic
 
 # 2) real data
-export HF_TOKEN=hf_...                          # after accepting the dataset license (data/README.md)
+export HF_TOKEN=hf_...                          # after accepting the dataset license (docs/DATA.md)
 python scripts/download_dataset.py --max-clips 20
 python scripts/inspect_dataset.py               # CHECK its output before going on
 python scripts/prepare_dataset.py --source physicalai --max-clips 20
@@ -46,24 +47,60 @@ python scripts/train.py --run-name cvae --set model.use_cvae=true --init-from ch
 # 4) evaluate, infer, benchmark
 python scripts/evaluate.py --checkpoint checkpoints/cvae/best.pt
 python scripts/run_inference.py --checkpoint checkpoints/cvae/best.pt --n 3
-python scripts/benchmark.py --checkpoint checkpoints/cvae/best.pt            # see benchmark/README.md
+python scripts/benchmark.py --checkpoint checkpoints/cvae/best.pt            # see docs/BENCHMARK.md
 ```
 Any config value can be overridden: `--set training.batch_size=4 camera.cameras="[camera_front_wide_120fov, camera_cross_left_120fov]"`
 (camera names must exist in the dataset's `features.csv`; changing cameras/image size needs `prepare_dataset.py --overwrite`).
 
+## Docker
+Everything runs in one image (`Dockerfile`, `docker-compose.yml`, `docker/entrypoint.sh`). Data, checkpoints, results, the raw dataset
+and the Hugging Face cache are **mounted volumes**, never baked into the image.
+```bash
+mkdir -p raw_dataset                       # raw dataset folder on the host (or set DATASET_DIR=/big/disk/physicalai_av)
+export UID GID=$(id -g) HF_TOKEN=hf_...    # keep file ownership on mounted folders; token only for download / gated models
+docker compose build gpu                   # GPU needs the NVIDIA Container Toolkit; use `cpu` instead on a machine without a GPU
+docker compose run --rm gpu gpu-check      # confirms CUDA is visible inside the container
+docker compose run --rm gpu test           # test-suite
+docker compose run --rm gpu smoke          # tiny model on toy data, no dataset needed
+docker compose run --rm gpu download --max-clips 20
+docker compose run --rm gpu inspect
+docker compose run --rm gpu prepare --source physicalai --max-clips 20
+docker compose run --rm gpu splits
+docker compose run --rm gpu train --run-name baseline
+docker compose run --rm gpu train --run-name cvae --set model.use_cvae=true --init-from checkpoints/baseline/best.pt
+docker compose run --rm gpu evaluate --checkpoint checkpoints/cvae/best.pt
+docker compose run --rm --service-ports gpu tensorboard      # http://localhost:6006
+docker compose run --rm dev                                  # source mounted live, interactive shell
+```
+`make test`, `make smoke`, `make train ARGS="--run-name baseline"`, `make SERVICE=cpu test` wrap the same commands.
+The Docker files were written without a Docker daemon available, so they are **unbuilt**: syntax, compose YAML and the entrypoint
+dispatch were checked locally, but the first `docker compose build` is the real test (most likely fix: the `BASE_IMAGE` tag).
+
+## Colab T4 training + publishing workflow
+Colab cannot run Docker, so training there uses `notebooks/colab_train_t4.ipynb` (same `requirements.txt`, same scripts, same branch;
+fp16 because the T4 has no native bf16). The Docker image is built and pushed from your Ubuntu machine.
+```bash
+git checkout -b module1/vla-container            # work on the Module 1 branch
+git add -A && git commit -m "Module 1: containerised VLA"; git push -u origin module1/vla-container
+# -> run notebooks/colab_train_t4.ipynb on Colab (train baseline + cvae, evaluate), copy best.pt + results back
+docker compose build cpu && docker compose run --rm cpu test
+docker login && docker/publish.sh <dockerhub-user> v0.1.0 --with-checkpoint checkpoints/cvae/best.pt
+git add docs/ && git commit -m "Module 1: trained + evaluated"; git tag v0.1.0; git push --follow-tags
+```
+
 ## Architecture in detail
 | Stage | File | Notes |
 |---|---|---|
-| Vision | `vla/encoders/vision_encoder.py` | `facebook/dinov2-base`, frozen. Patch tokens pooled to an 8x8 grid + CLS per frame/camera |
-| Language | `vla/encoders/language_encoder.py` | `openai-community/gpt2-medium`, frozen; encodes the instruction only, never emits controls |
-| LiDAR | `vla/encoders/lidar_encoder.py` | PointPillars (pillar feature net -> scatter -> 3-block 2D backbone) in pure PyTorch, trained from scratch |
-| BEV | `vla/encoders/bev_encoder.py` | BEV is a *representation*: pooled to an 8x8 token grid with learned (x, y) position embedding. Camera->BEV lifting is **not implemented** (flag raises) |
-| State | `vla/encoders/vehicle_state_encoder.py` | MLP over 6 values |
-| Fusion | `vla/fusion/` | projection to `d_model` + modality/frame embeddings -> vision<->BEV and ->language cross-attention -> 16 learned context queries |
-| Temporal | `vla/temporal/` | separate small GPT-style transformer: context tokens + 64 future-step tokens, causal over future steps |
-| CVAE | `vla/cvae/` | recognition `q(z|c,A)` (training only), conditional prior `p(z|c)` (inference), decoder; KL warm-up and free bits |
-| Head | `vla/heads/action_head.py` | tanh in normalised space -> denormalise -> clip to limits |
-| Loss | `vla/losses/` | `L = L_action (Huber, steering/velocity separate) + beta * KL` |
+| Vision | `src/vla/encoders/vision_encoder.py` | `facebook/dinov2-base`, frozen. Patch tokens pooled to an 8x8 grid + CLS per frame/camera |
+| Language | `src/vla/encoders/language_encoder.py` | `openai-community/gpt2-medium`, frozen; encodes the instruction only, never emits controls |
+| LiDAR | `src/vla/encoders/lidar_encoder.py` | PointPillars (pillar feature net -> scatter -> 3-block 2D backbone) in pure PyTorch, trained from scratch |
+| BEV | `src/vla/encoders/bev_encoder.py` | BEV is a *representation*: pooled to an 8x8 token grid with learned (x, y) position embedding. Camera->BEV lifting is **not implemented** (flag raises) |
+| State | `src/vla/encoders/vehicle_state_encoder.py` | MLP over 6 values |
+| Fusion | `src/vla/fusion/` | projection to `d_model` + modality/frame embeddings -> vision<->BEV and ->language cross-attention -> 16 learned context queries |
+| Temporal | `src/vla/temporal/` | separate small GPT-style transformer: context tokens + 64 future-step tokens, causal over future steps |
+| CVAE | `src/vla/cvae/` | recognition `q(z|c,A)` (training only), conditional prior `p(z|c)` (inference), decoder; KL warm-up and free bits |
+| Head | `src/vla/heads/action_head.py` | tanh in normalised space -> denormalise -> clip to limits |
+| Loss | `src/vla/losses/` | `L = L_action (Huber, steering/velocity separate) + beta * KL` |
 
 Approximate size (full config): ~50 M trainable parameters (fusion ~34 M, temporal ~13 M, LiDAR ~2 M, CVAE ~2 M) plus ~440 M
 frozen backbone parameters (DINOv2-B ~86 M, GPT-2 Medium ~355 M). Measure GPU memory yourself before enabling fine-tuning; the fusion
@@ -77,9 +114,29 @@ block is the first thing to shrink (`fusion.num_layers`, `model.d_model`) if mem
 * raw outputs must go through Module 3 validation / safety filtering before any actuation
 
 ## Repository map
-`configs/` all hyper-parameters (profiles: `full`, `tiny`) - `vla/` model + data code - `training/` loop, optimiser, scheduler, checkpoints
-- `evaluation/` metrics + plots - `benchmark/` Alpamayo comparison - `inference/` predictor for Module 3 - `scripts/` entry points -
-`tests/` - `data/`, `checkpoints/`, `results/` (git-ignored contents).
+```
+my_vla_model/
+|-- src/                 all code (installed as packages by `pip install -e .`)
+|   |-- vla/             model + data code (cvae, data, encoders, fusion, heads, losses, model, temporal)
+|   |-- training/        loop, optimiser, scheduler, checkpoints
+|   |-- evaluation/      metrics + plots
+|   |-- inference/       predictor for Module 3
+|   `-- benchmark/       Alpamayo comparison
+|-- scripts/             entry points (train, evaluate, benchmark, download/prepare dataset, ...)
+|-- configs/             all hyper-parameters (profiles: `full`, `tiny`)
+|-- tests/
+|-- docs/                DATA.md, PROCESSED_DATA.md, CHECKPOINTS.md, RESULTS.md, BENCHMARK.md
+|-- docker/              entrypoint.sh, publish.sh
+|-- notebooks/           Colab T4 training notebook
+`-- Dockerfile  docker-compose.yml  Makefile  pyproject.toml  requirements.txt
+```
+**Not part of the repository** (created locally / mounted into the container, git-ignored and docker-ignored):
+`data/` (processed samples, splits, manifest), `checkpoints/`, `results/`, `raw_dataset/`. Share them through the instructions in
+`docs/DATA.md`, `docs/CHECKPOINTS.md` and `docs/RESULTS.md` instead of committing them.
+
+Because the code moved from the project root into `src/`, the project root is no longer derivable from the package location:
+`MY_VLA_ROOT` must point at this folder (Dockerfile, compose, Makefile and the Colab notebook already set it; for a local run use
+`export MY_VLA_ROOT=$(pwd)`).
 
 Small additions beyond the planned tree: `tests/conftest.py`, `__init__.py` in `benchmark/`, `benchmark/alpamayo/`, `benchmark/common/`
 (needed for imports), and config helpers (`load_configs`, `resolve_path`) in `vla/__init__.py`.

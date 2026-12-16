@@ -1,7 +1,6 @@
 # Data
 
-The real dataset and all processed tensors stay **outside git**. This folder holds only documentation,
-the manifest and the split files.
+The real dataset and all processed tensors stay **outside git**. Everything the scripts generate goes to `data/` (created locally, git-ignored).
 
 ## 1. Get access to NVIDIA PhysicalAI-Autonomous-Vehicles
 1. Create a Hugging Face account.
@@ -23,7 +22,7 @@ python scripts/inspect_dataset.py
 ```
 It prints the feature table, timestamp range (checks `dataset.timestamp_unit`), egomotion fields, a
 **curvature-sign check** (steering sign convention), camera names/fps, calibration, and the **raw LiDAR layout**.
-The LiDAR parser in `vla/data/sample_loader.py::PhysicalAISampleSource._points_from_lidar` is heuristic - if the script
+The LiDAR parser in `src/vla/data/sample_loader.py::PhysicalAISampleSource._points_from_lidar` is heuristic - if the script
 reports `LIDAR PARSE FAILED`, adapt that one function.
 
 ## 4. Preprocess and split
@@ -35,12 +34,12 @@ python scripts/prepare_dataset.py --stats        # optional: recompute vehicle-s
 
 ## Layout
 ```
-data/
-  manifests/dataset_manifest.json   dataset id, revision, date, preprocessing version, every sample id (written by prepare_dataset.py)
+data/                                  (NOT in git: created by the scripts / mounted into the container)
+  manifests/dataset_manifest.json      dataset id, revision, date, preprocessing version, every sample id (written by prepare_dataset.py)
   splits/{train,validation,test}.json  sample ids, split BY CLIP (no episode leakage), seed recorded
-  processed/                        one <sample_id>.npz per observation window (git-ignored)
+  processed/                           one <sample_id>.npz per observation window
 ```
-The `*.json` files shipped in this repository are empty templates.
+Paths are set in `configs/dataset_config.yaml`.
 
 ## Raw data actually used (as documented by NVIDIA)
 7 cameras (mp4 + frame timestamps), one top 360 deg LiDAR, egomotion (pose, velocity, acceleration, curvature),

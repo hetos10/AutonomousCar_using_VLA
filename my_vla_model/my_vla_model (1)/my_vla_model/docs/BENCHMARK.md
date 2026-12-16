@@ -36,7 +36,7 @@ Output: `results/benchmark/<run>/{results.json, per_sample.npz, report.md, paths
 2. **Inputs are not identical in content**: each model uses its own camera set/resolution/history; Alpamayo also consumes
    ego-motion history and navigation text. Pass `--instruction-key` once you know the key so the same text is used; otherwise the
    report says the instruction was not confirmed identical.
-3. Our instructions are derived from future motion (see `data/README.md`), which flatters offline error.
+3. Our instructions are derived from future motion (see `docs/DATA.md`), which flatters offline error.
 4. Pose error offline != closed-loop safety. Collision rate needs closed-loop simulation (AlpaSim / Isaac Sim), not implemented here.
 5. A model that is not run is reported as "not measured" - never estimated.
 6. Compare the deterministic and CVAE versions of our own model too (train both, run the benchmark twice).

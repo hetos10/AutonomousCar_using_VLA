@@ -1,4 +1,4 @@
-# Results (git-ignored except this file)
+# Results (`results/` is created at run time and git-ignored)
 
 ```
 results/

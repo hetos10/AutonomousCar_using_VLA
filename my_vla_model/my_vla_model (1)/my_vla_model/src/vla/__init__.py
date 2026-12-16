@@ -88,5 +88,8 @@ def load_configs(config_dir: str | Path = "configs", profile: str = "full",
             raise ValueError(f"Config key(s) {sorted(clash)} defined in more than one file ({fname})")
         merged.update(data)
     merged["_profile"] = profile
+    # container convenience: point the raw-dataset location at a mounted volume without editing YAML
+    if os.environ.get("MY_VLA_DATASET_DIR"):
+        merged["dataset"]["local_dir"] = os.environ["MY_VLA_DATASET_DIR"]
     apply_overrides(merged, overrides)
     return merged

@@ -1,0 +1,77 @@
+# Usage (from the project root):
+#   export HF_TOKEN=hf_...                      # only needed for dataset download / gated models
+#   export UID GID                              # (bash: `export UID=$(id -u) GID=$(id -g)`) so mounted files stay yours
+#   docker compose build gpu                    # or: docker compose build cpu
+#   docker compose run --rm gpu test
+#   docker compose run --rm gpu train --run-name baseline
+# `DATASET_DIR` host folder (default ./raw_dataset), the Hugging Face cache in a named volume.
+
+x-common: &common
+  environment:
+    - HF_TOKEN=${HF_TOKEN:-}
+    - MY_VLA_DATASET_DIR=/data/physicalai_av
+    - MY_VLA_ROOT=/workspace/my_vla_model
+  volumes:
+    - ./data:/workspace/my_vla_model/data
+    - ./checkpoints:/workspace/my_vla_model/checkpoints
+    - ./results:/workspace/my_vla_model/results
+    - ${DATASET_DIR:-./raw_dataset}:/data/physicalai_av
+    - hf_cache:/home/vla/.cache/huggingface
+  shm_size: "8gb"            # PyTorch DataLoader workers need shared memory
+  init: false                # tini is already the container entrypoint
+
+services:
+  gpu:
+    <<: *common
+    image: my-vla:gpu
+    build:
+      context: .
+      args:
+        TORCH_FLAVOR: cu126
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    ports: ["6006:6006"]
+
+  cpu:
+    <<: *common
+    image: my-vla:cpu
+    build:
+      context: .
+      args:
+        TORCH_FLAVOR: cpu
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    ports: ["6006:6006"]
+
+  # Development: mount the source so edits on the host are used immediately (no rebuild).
+  dev:
+    <<: *common
+    image: my-vla:gpu
+    volumes:
+      - .:/workspace/my_vla_model
+      - ${DATASET_DIR:-./raw_dataset}:/data/physicalai_av
+      - hf_cache:/home/vla/.cache/huggingface
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+      - MY_VLA_DATASET_DIR=/data/physicalai_av
+      - MY_VLA_ROOT=/workspace/my_vla_model
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: ["shell"]
+    stdin_open: true
+    tty: true
+
+volumes:
+  hf_cache:

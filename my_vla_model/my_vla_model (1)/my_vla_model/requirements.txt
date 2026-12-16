@@ -19,4 +19,4 @@ physical_ai_av>=0.2.2
 
 # NOT included on purpose (listed in the plan but not imported by this code base):
 #   opencv-python, open3d, torchvision, scikit-learn, datasets
-# Alpamayo 2 Edge itself is installed from its own repo (see benchmark/README.md).
+# Alpamayo 2 Edge itself is installed from its own repo (see docs/BENCHMARK.md).
